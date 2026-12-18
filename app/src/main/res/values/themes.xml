@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OwnPass" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/op_navy</item>
+        <item name="android:colorAccent">@color/op_green_dark</item>
+        <item name="android:fontFamily">@font/red_hat_text</item>
+        <item name="android:windowBackground">@color/op_porcelain</item>
+    </style>
+</resources>

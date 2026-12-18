@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="op_green">#15B588</color>
+    <color name="op_navy">#00263E</color>
+    <color name="op_white">#FFFFFF</color>
+    <color name="op_porcelain">#EEF0F3</color>
+    <color name="op_line">#D8DCE4</color>
+    <color name="op_muted">#586179</color>
+    <color name="op_green_dark">#11826D</color>
+    <color name="op_green_tint">#E0F4EE</color>
+    <color name="op_amber">#855F10</color>
+    <color name="op_red">#B3362B</color>
+</resources>

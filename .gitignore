@@ -1,0 +1,8 @@
+.cache/
+.gradle/
+build/
+app/build/
+dist/
+keystore/
+local.properties
+.kotlin/
