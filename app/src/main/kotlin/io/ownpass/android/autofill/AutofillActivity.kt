@@ -5,103 +5,101 @@ package io.ownpass.android.autofill
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.service.autofill.Dataset
+import android.view.WindowManager
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
 import android.widget.RemoteViews
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import io.ownpass.android.OwnPassApp
 import io.ownpass.android.R
-import io.ownpass.android.data.Credential
-import io.ownpass.android.domain.SiteMatcher
-import io.ownpass.android.ui.ControlShape
-import io.ownpass.android.ui.CredentialList
-import io.ownpass.android.ui.Header
-import io.ownpass.android.ui.Message
-import io.ownpass.android.ui.VaultActivity
+import io.ownpass.android.session.SessionState
+import io.ownpass.android.ui.OwnPassTheme
+import io.ownpass.android.ui.main.AppController
+import io.ownpass.android.ui.main.FillSheet
+import io.ownpass.android.ui.main.LoginForm
+import io.ownpass.android.ui.main.LoginStepForm
+import io.ownpass.android.ui.main.SaveLogin
+import io.ownpass.android.ui.main.UnlockForm
 
-/** Opened by Android to pick a credential for a form, or to save a submitted one. */
-class AutofillActivity : VaultActivity() {
+/** Opened by Android over another app, to pick a login for its form or to save a submitted one. */
+class AutofillActivity : ComponentActivity() {
+    private val controller get() = (application as OwnPassApp).controller
     private val url get() = intent.getStringExtra(EXTRA_URL).orEmpty()
 
-    @Composable
-    override fun Unlocked() {
-        if (intent.hasExtra(EXTRA_SAVE_PASSWORD)) Save() else Pick()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (controller.settings.blockScreenshots) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (savedInstanceState == null) controller.message = null
+        setContent { OwnPassTheme(background = androidx.compose.ui.graphics.Color.Transparent) { Screen(controller) } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        controller.onReturn()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) controller.onLeave()
     }
 
     @Composable
-    private fun Pick() {
-        var showAll by remember { mutableStateOf(false) }
-        val matching = vault.credentials.filter { SiteMatcher.matches(it.url, url) }
-
-        Column(Modifier.navigationBarsPadding()) {
-            Header("Fill password")
-            Column(Modifier.padding(16.dp)) {
-                Text("For $url")
-                if (matching.isEmpty() && !showAll) Text("You have no password stored for this address.")
-                if (showAll) Text("Check that you trust this address before you fill in a password from another site.")
-                TextButton({ showAll = !showAll }) { Text(if (showAll) "Show matching only" else "Show all passwords") }
-            }
-            CredentialList(if (showAll) vault.credentials else matching, ::fill)
-        }
-    }
-
-    @Composable
-    private fun Save() {
-        val username = intent.getStringExtra(EXTRA_SAVE_USERNAME).orEmpty()
-        val password = intent.getStringExtra(EXTRA_SAVE_PASSWORD).orEmpty()
-        val exists = vault.credentials.any {
-            SiteMatcher.matches(it.url, url) && it.identity == username && it.secret == password
-        }
-
-        Column {
-            Header("Save password")
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(url)
-                Text(username)
-                if (exists) Text("This password is already in your vault.")
-                Message(message)
-                if (!exists) {
-                    Button(
-                        onClick = { run({ vault.add(url, "", username, password) }, ::finish) },
-                        enabled = !busy,
-                        shape = ControlShape,
-                    ) {
-                        Text("Save to OwnPass")
-                    }
+    private fun Screen(app: AppController) {
+        when (app.state) {
+            SessionState.LOGGED_OUT -> {
+                val step = app.step
+                if (step == null) {
+                    LoginForm(app) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                } else {
+                    BackHandler(onBack = app::cancelLogin)
+                    LoginStepForm(app, step, Build.MODEL)
                 }
-                TextButton(::finish) { Text("Close") }
+            }
+
+            SessionState.LOCKED -> UnlockForm(app)
+
+            SessionState.UNLOCKED -> if (intent.hasExtra(EXTRA_SAVE_PASSWORD)) {
+                SaveLogin(
+                    app, url,
+                    intent.getStringExtra(EXTRA_SAVE_USERNAME).orEmpty(),
+                    intent.getStringExtra(EXTRA_SAVE_PASSWORD).orEmpty(),
+                    onClose = ::finish,
+                )
+            } else {
+                FillSheet(app, url, ::fill, onClose = ::finish)
             }
         }
     }
 
-    private fun fill(credential: Credential) {
-        val presentation = RemoteViews(packageName, R.layout.autofill_item)
-        val dataset = Dataset.Builder(presentation)
-        intent.getParcelableExtraCompat(EXTRA_USERNAME_ID)?.let {
-            dataset.setValue(it, AutofillValue.forText(credential.identity))
+    /** Hands one login to the form. Android fills it in: the other app never talks to us. */
+    private fun fill(username: String, password: String) {
+        val dataset = Dataset.Builder(RemoteViews(packageName, R.layout.autofill_item))
+        var filled = false
+        fun put(name: String, value: String) {
+            val id = intent.getParcelableExtra<AutofillId>(name) ?: return
+            if (value.isEmpty()) return
+            dataset.setValue(id, AutofillValue.forText(value))
+            filled = true
         }
-        intent.getParcelableExtraCompat(EXTRA_PASSWORD_ID)?.let {
-            dataset.setValue(it, AutofillValue.forText(credential.secret))
+        put(EXTRA_USERNAME_ID, username)
+        put(EXTRA_PASSWORD_ID, password)
+        if (filled) {
+            setResult(Activity.RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset.build()))
+        } else {
+            controller.toast("This item has nothing for this form.")
         }
-        setResult(Activity.RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset.build()))
         finish()
     }
-
-    private fun Intent.getParcelableExtraCompat(name: String): AutofillId? = getParcelableExtra(name)
 
     companion object {
         private const val EXTRA_URL = "url"
@@ -110,7 +108,7 @@ class AutofillActivity : VaultActivity() {
         private const val EXTRA_SAVE_USERNAME = "save_username"
         private const val EXTRA_SAVE_PASSWORD = "save_password"
 
-        fun fillIntent(context: Context, form: LoginForm): Intent =
+        fun fillIntent(context: Context, form: Form<AutofillId>): Intent =
             Intent(context, AutofillActivity::class.java)
                 .putExtra(EXTRA_URL, form.url)
                 .putExtra(EXTRA_USERNAME_ID, form.usernameId)

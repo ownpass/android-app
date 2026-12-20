@@ -1,104 +1,111 @@
 package io.ownpass.android.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
-import android.os.PersistableBundle
-import android.provider.Settings
-import android.widget.Toast
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import io.ownpass.android.data.Credential
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import io.ownpass.android.OwnPassApp
+import io.ownpass.android.session.SessionState
+import io.ownpass.android.ui.main.AppController
+import io.ownpass.android.ui.main.EditItem
+import io.ownpass.android.ui.main.GeneratorPage
+import io.ownpass.android.ui.main.ItemDetail
+import io.ownpass.android.ui.main.LoginForm
+import io.ownpass.android.ui.main.LoginStepForm
+import io.ownpass.android.ui.main.NewItemList
+import io.ownpass.android.ui.main.Route
+import io.ownpass.android.ui.main.SettingsPage
+import io.ownpass.android.ui.main.ShareItem
+import io.ownpass.android.ui.main.UnlockForm
+import io.ownpass.android.ui.main.VaultList
 
-class MainActivity : VaultActivity() {
-    private var adding by mutableStateOf(false)
-    private var opened by mutableStateOf<Credential?>(null)
+class MainActivity : ComponentActivity() {
+    private val controller get() = (application as OwnPassApp).controller
 
-    @Composable
-    override fun Unlocked() {
-        if (adding) {
-            BackHandler { adding = false }
-            AddScreen(
-                message = message,
-                busy = busy,
-                onSave = { url, title, identity, secret ->
-                    run({ vault.add(url, title, identity, secret) }) { adding = false }
-                },
-                onCancel = { adding = false; message = null },
-            )
-            return
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Dark status and navigation bar icons on the light screens.
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
+        protect()
+        setContent {
+            // No screenshots, screen recording or recents thumbnail of passwords, unless the person allows them.
+            LaunchedEffect(controller.settings.blockScreenshots) { protect() }
+            OwnPassTheme { Screen(controller) }
         }
+    }
 
-        VaultScreen(
-            credentials = vault.credentials,
-            unreadable = vault.unreadable,
-            message = message,
-            busy = busy,
-            biometricEnabled = app.biometrics.isEnabled,
-            onAdd = { message = null; adding = true },
-            onOpen = { opened = it },
-            onRefresh = { run({ vault.refresh() }) },
-            onToggleBiometric = ::toggleBiometric,
-            onAutofill = ::openAutofillSettings,
-            onLock = { vault.lock(); opened = null; revision++ },
-            onSignOut = { opened = null; signOut() },
-        )
-
-        opened?.let { credential ->
-            CredentialDialog(
-                credential = credential,
-                onCopy = ::copy,
-                onDelete = { run({ vault.delete(credential.id) }) { opened = null } },
-                onClose = { opened = null },
-            )
+    private fun protect() {
+        if (controller.settings.blockScreenshots) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 
     override fun onStart() {
         super.onStart()
-        if (vault.credentials.isEmpty()) opened = null
+        controller.onReturn()
     }
 
-    private fun copy(label: String, value: String, sensitive: Boolean) {
-        val clip = ClipData.newPlainText(label, value)
-        if (sensitive) {
-            // Keeps the value out of the clipboard preview.
-            clip.description.extras = PersistableBundle().apply {
-                // The key is ignored before Android 13.
-                putBoolean("android.content.extra.IS_SENSITIVE", true)
-            }
-        }
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-        Toast.makeText(this, "$label copied", Toast.LENGTH_SHORT).show()
+    override fun onStop() {
+        super.onStop()
+        // A rotation is not leaving the app.
+        if (!isChangingConfigurations) controller.onLeave()
     }
 
-    /** Biometric unlock stores the password, so ask for it again rather than keeping a copy around. */
-    private fun toggleBiometric() {
-        if (app.biometrics.isEnabled) {
-            app.biometrics.disable()
-            revision++
-            return
-        }
-        askPassword(this) { password ->
-            val account = vault.account ?: return@askPassword
-            run({ vault.login(account.server, account.username, password) }) {
-                app.biometrics.enable(this, password) { message = it; revision++ }
-            }
-        }
-    }
-
-    private fun openAutofillSettings() {
-        val intent = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:$packageName"))
+    private fun browse(address: String) {
         try {
-            // Android only accepts this request when it is started for a result.
-            @Suppress("DEPRECATION")
-            startActivityForResult(intent, 0)
-        } catch (e: Exception) {
-            message = "Choose OwnPass as autofill service in the Android settings."
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+        } catch (e: android.content.ActivityNotFoundException) {
+            controller.toast("No app can open this address.")
+        }
+    }
+
+    @Composable
+    private fun Screen(app: AppController) {
+        when (app.state) {
+            SessionState.LOGGED_OUT -> {
+                val step = app.step
+                if (step == null) {
+                    LoginForm(app, ::browse)
+                } else {
+                    BackHandler(onBack = app::cancelLogin)
+                    LoginStepForm(app, step, Build.MODEL)
+                }
+            }
+
+            SessionState.LOCKED -> UnlockForm(app)
+
+            SessionState.UNLOCKED -> {
+                val route = app.routes.last()
+                BackHandler(enabled = app.routes.size > 1, onBack = app::back)
+                key(route) {
+                    when (route) {
+                        Route.VaultList -> VaultList(app)
+                        Route.Generator -> GeneratorPage(app)
+                        Route.Settings -> SettingsPage(app) { app.lastLogin?.let { browse(it.server) } }
+                        is Route.Detail -> ItemDetail(app, route.id)
+                        Route.NewItem -> NewItemList(app)
+                        is Route.Edit -> EditItem(app, route)
+                        is Route.Share -> ShareItem(app, route.id)
+                        is Route.GenerateFor -> GeneratorPage(app) { password ->
+                            route.edit.values[route.field] = password
+                            app.back()
+                        }
+                    }
+                }
+            }
         }
     }
 }

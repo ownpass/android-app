@@ -1,16 +1,32 @@
 package io.ownpass.android
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.SystemClock
-import io.ownpass.android.api.OwnPassApi
 import io.ownpass.android.api.UrlConnectionTransport
-import io.ownpass.android.data.PreferencesAccountStore
-import io.ownpass.android.data.Vault
 import io.ownpass.android.security.BiometricUnlock
+import io.ownpass.android.session.PreferencesDeviceStore
+import io.ownpass.android.session.SessionManager
+import io.ownpass.android.ui.main.AppController
 
 class OwnPassApp : Application() {
-    val vault by lazy {
-        Vault(OwnPassApi(UrlConnectionTransport()), PreferencesAccountStore(this), SystemClock::elapsedRealtime)
+    val controller by lazy {
+        AppController(
+            this,
+            SessionManager(UrlConnectionTransport(), PreferencesDeviceStore(this), SystemClock::elapsedRealtime),
+            BiometricUnlock(this),
+        )
     }
-    val biometrics by lazy { BiometricUnlock(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // The vault locks when the screen goes off (crypto-spec 8.1).
+        val screenOff = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = controller.lock()
+        }
+        registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+    }
 }

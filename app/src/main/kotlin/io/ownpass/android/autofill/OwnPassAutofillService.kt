@@ -3,7 +3,6 @@
 package io.ownpass.android.autofill
 
 import android.app.PendingIntent
-import android.content.Intent
 import android.os.CancellationSignal
 import android.service.autofill.AutofillService
 import android.service.autofill.Dataset
@@ -18,41 +17,48 @@ import io.ownpass.android.R
 
 /**
  * Hands out no credential data itself: it offers one "Fill with OwnPass" entry
- * that opens the app, where the user unlocks and picks.
+ * that opens the app, where the person unlocks and picks.
  */
 class OwnPassAutofillService : AutofillService() {
 
     override fun onFillRequest(request: FillRequest, cancellationSignal: CancellationSignal, callback: FillCallback) {
-        val form = FormParser.parse(request.fillContexts.last().structure)
-        if (form == null || form.url.endsWith("://$packageName")) return callback.onSuccess(null)
+        val structure = request.fillContexts.last().structure
+        if (structure.activityComponent.packageName == packageName) return callback.onSuccess(null)
+        val form = readForm(structure) ?: return callback.onSuccess(null)
+        val fillable = listOfNotNull(form.usernameId, form.passwordId)
+        if (fillable.isEmpty() && form.savePasswordId == null) return callback.onSuccess(null)
 
-        val presentation = RemoteViews(packageName, R.layout.autofill_item)
-        val intent = AutofillActivity.fillIntent(this, form)
-        // Mutable because Android adds its own extras to the intent.
-        val pending = PendingIntent.getActivity(
-            this, request.id, intent,
-            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
-        )
-        val dataset = Dataset.Builder(presentation).setAuthentication(pending.intentSender)
-        listOfNotNull(form.usernameId, form.passwordId).forEach { dataset.setValue(it, null) }
+        val response = FillResponse.Builder()
+        if (fillable.isNotEmpty()) {
+            // Mutable because Android adds its own extras to the intent.
+            val pending = PendingIntent.getActivity(
+                this, request.id, AutofillActivity.fillIntent(this, form),
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
+            )
+            val dataset = Dataset.Builder(RemoteViews(packageName, R.layout.autofill_item))
+                .setAuthentication(pending.intentSender)
+            fillable.forEach { dataset.setValue(it, null) }
+            response.addDataset(dataset.build())
+        }
+        form.savePasswordId?.let { password ->
+            val save = SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_PASSWORD, arrayOf(password))
+            form.usernameId?.let { save.setOptionalIds(arrayOf(it)) }
+            response.setSaveInfo(save.build())
+        }
 
-        val save = SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_PASSWORD, arrayOf(form.passwordId))
-        form.usernameId?.let { save.setOptionalIds(arrayOf(it)) }
-
-        callback.onSuccess(
-            FillResponse.Builder().addDataset(dataset.build()).setSaveInfo(save.build()).build(),
-        )
+        callback.onSuccess(response.build())
     }
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
-        // The latest screen holds the values that were submitted.
-        val forms = request.fillContexts.mapNotNull { FormParser.parse(it.structure) }
+        // The latest screen holds the values that were submitted. A name asked on an earlier one still counts.
+        val forms = request.fillContexts.mapNotNull { readForm(it.structure) }
         val form = forms.lastOrNull { it.password.isNotEmpty() } ?: return callback.onSuccess()
-        val username = form.username.ifEmpty { forms.lastOrNull { it.username.isNotEmpty() }?.username.orEmpty() }
+        val username = form.username.ifEmpty {
+            forms.lastOrNull { it.url == form.url && it.username.isNotEmpty() }?.username.orEmpty()
+        }
 
-        val intent = AutofillActivity.saveIntent(this, form.url, username, form.password)
         val pending = PendingIntent.getActivity(
-            this, 0, intent,
+            this, 0, AutofillActivity.saveIntent(this, form.url, username, form.password),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
         )
         callback.onSuccess(pending.intentSender)

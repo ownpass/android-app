@@ -12,7 +12,8 @@ run() {
     docker run --rm --user "$(id -u):$(id -g)" \
         -e HOME=/app/.cache/home \
         -e GRADLE_USER_HOME=/app/.cache/gradle \
-        -v "$PWD:/app" "$image" "$@"
+        -e VERSION_CODE -e VERSION_NAME \
+        -v "$PWD:/app" -v "$PWD/../docs:/docs:ro" "$image" "$@"
 }
 
 # Android only installs an update that is signed with the same key, so keep this folder.

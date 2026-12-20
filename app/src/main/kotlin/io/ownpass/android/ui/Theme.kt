@@ -101,6 +101,8 @@ private fun typography(): Typography {
 }
 
 @Composable
-fun OwnPassTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography(), shapes = shapes) { Surface(content = content) }
+fun OwnPassTheme(background: Color = Porcelain, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = colors, typography = typography(), shapes = shapes) {
+        Surface(color = background, contentColor = Navy, content = content)
+    }
 }

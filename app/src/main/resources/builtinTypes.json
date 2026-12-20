@@ -1,0 +1,615 @@
+[
+    {
+        "id": "login",
+        "label": "Login",
+        "plural": "Logins",
+        "subtitle": "username",
+        "fields": [
+            {
+                "name": "password",
+                "label": "Password",
+                "secret": true,
+                "password": true,
+                "primary": true
+            },
+            {
+                "name": "username",
+                "label": "Username",
+                "copy": true
+            },
+            {
+                "name": "url",
+                "label": "Website",
+                "type": "url",
+                "open": true
+            },
+            {
+                "name": "otherUrls",
+                "label": "Other websites",
+                "type": "textarea",
+                "optional": true
+            },
+            {
+                "name": "otp",
+                "label": "One-time code",
+                "secret": true,
+                "otp": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "mfa",
+        "label": "Authenticator",
+        "plural": "Authenticators",
+        "subtitle": "account",
+        "fields": [
+            {
+                "name": "otp",
+                "label": "One-time code",
+                "secret": true,
+                "otp": true,
+                "primary": true
+            },
+            {
+                "name": "account",
+                "label": "Account",
+                "copy": true
+            },
+            {
+                "name": "recovery",
+                "label": "Recovery codes",
+                "type": "textarea",
+                "secret": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "note",
+        "label": "Secure note",
+        "plural": "Secure notes",
+        "fields": [
+            {
+                "name": "text",
+                "label": "Text",
+                "type": "textarea",
+                "copy": true,
+                "primary": true
+            }
+        ]
+    },
+    {
+        "id": "card",
+        "label": "Payment card",
+        "plural": "Payment cards",
+        "subtitle": "holder",
+        "fields": [
+            {
+                "name": "number",
+                "label": "Card number",
+                "secret": true,
+                "primary": true
+            },
+            {
+                "name": "holder",
+                "label": "Name on card",
+                "copy": true
+            },
+            {
+                "name": "expiry",
+                "label": "Expires"
+            },
+            {
+                "name": "cvc",
+                "label": "Security code",
+                "secret": true
+            },
+            {
+                "name": "pin",
+                "label": "PIN",
+                "secret": true,
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "loyalty",
+        "label": "Loyalty card",
+        "plural": "Loyalty cards",
+        "subtitle": "number",
+        "fields": [
+            {
+                "name": "number",
+                "label": "Card number",
+                "barcode": true,
+                "copy": true,
+                "primary": true
+            },
+            {
+                "name": "format",
+                "label": "Barcode format",
+                "barcodeFormat": true,
+                "choices": [
+                    "Automatic",
+                    "Code 128",
+                    "EAN-13 or UPC-A",
+                    "QR code"
+                ],
+                "optional": true
+            },
+            {
+                "name": "member",
+                "label": "Member",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "url",
+                "label": "Website",
+                "type": "url",
+                "open": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "licence",
+        "label": "Software licence",
+        "plural": "Software licences",
+        "subtitle": "email",
+        "fields": [
+            {
+                "name": "key",
+                "label": "Licence key",
+                "secret": true,
+                "primary": true
+            },
+            {
+                "name": "email",
+                "label": "Registered to",
+                "type": "email",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "wifi",
+        "label": "Wi-Fi network",
+        "plural": "Wi-Fi networks",
+        "subtitle": "network",
+        "fields": [
+            {
+                "name": "password",
+                "label": "Password",
+                "secret": true,
+                "password": true,
+                "primary": true
+            },
+            {
+                "name": "network",
+                "label": "Network name",
+                "copy": true
+            }
+        ]
+    },
+    {
+        "id": "identity",
+        "label": "Identity document",
+        "plural": "Identity documents",
+        "subtitle": "kind",
+        "fields": [
+            {
+                "name": "number",
+                "label": "Document number",
+                "secret": true,
+                "primary": true
+            },
+            {
+                "name": "kind",
+                "label": "Document type",
+                "copy": true,
+                "choices": [
+                    "Passport",
+                    "Driving licence",
+                    "ID card",
+                    "Residence permit",
+                    "Other"
+                ]
+            },
+            {
+                "name": "holder",
+                "label": "Name",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "country",
+                "label": "Issued by",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "issued",
+                "label": "Issued",
+                "type": "date",
+                "optional": true
+            },
+            {
+                "name": "expires",
+                "label": "Expires",
+                "type": "date",
+                "expires": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "bank",
+        "label": "Bank account",
+        "plural": "Bank accounts",
+        "subtitle": "bank",
+        "fields": [
+            {
+                "name": "iban",
+                "label": "IBAN",
+                "copy": true,
+                "primary": true
+            },
+            {
+                "name": "bank",
+                "label": "Bank",
+                "copy": true
+            },
+            {
+                "name": "holder",
+                "label": "Account holder",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "bic",
+                "label": "BIC",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "contact",
+        "label": "Contact",
+        "plural": "Contacts",
+        "subtitle": "email",
+        "fields": [
+            {
+                "name": "name",
+                "label": "Full name",
+                "copy": true,
+                "primary": true
+            },
+            {
+                "name": "email",
+                "label": "E-mail address",
+                "type": "email",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "phone",
+                "label": "Phone",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "address",
+                "label": "Address",
+                "type": "textarea",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "birthday",
+                "label": "Date of birth",
+                "type": "date",
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "recovery",
+        "label": "Recovery codes",
+        "plural": "Recovery codes",
+        "subtitle": "service",
+        "fields": [
+            {
+                "name": "codes",
+                "label": "Codes or key",
+                "type": "textarea",
+                "secret": true,
+                "primary": true
+            },
+            {
+                "name": "service",
+                "label": "Service",
+                "copy": true
+            },
+            {
+                "name": "generated",
+                "label": "Date generated",
+                "type": "date",
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "ssh",
+        "label": "SSH key",
+        "plural": "SSH keys",
+        "subtitle": "host",
+        "fields": [
+            {
+                "name": "private",
+                "label": "Private key",
+                "type": "textarea",
+                "secret": true,
+                "primary": true
+            },
+            {
+                "name": "public",
+                "label": "Public key",
+                "type": "textarea",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "passphrase",
+                "label": "Passphrase",
+                "secret": true,
+                "password": true,
+                "optional": true
+            },
+            {
+                "name": "host",
+                "label": "Used for",
+                "copy": true,
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "api",
+        "label": "API credential",
+        "plural": "API credentials",
+        "subtitle": "provider",
+        "fields": [
+            {
+                "name": "key",
+                "label": "API key",
+                "secret": true,
+                "primary": true
+            },
+            {
+                "name": "provider",
+                "label": "Provider",
+                "copy": true
+            },
+            {
+                "name": "secret",
+                "label": "Secret",
+                "secret": true,
+                "optional": true
+            },
+            {
+                "name": "endpoint",
+                "label": "Endpoint",
+                "type": "url",
+                "open": true,
+                "optional": true
+            },
+            {
+                "name": "expires",
+                "label": "Expires",
+                "type": "date",
+                "expires": true,
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "database",
+        "label": "Database",
+        "plural": "Databases",
+        "subtitle": "host",
+        "fields": [
+            {
+                "name": "password",
+                "label": "Password",
+                "secret": true,
+                "password": true,
+                "primary": true
+            },
+            {
+                "name": "host",
+                "label": "Host",
+                "copy": true
+            },
+            {
+                "name": "port",
+                "label": "Port",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "database",
+                "label": "Database",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "username",
+                "label": "Username",
+                "copy": true
+            }
+        ]
+    },
+    {
+        "id": "email",
+        "label": "Email account",
+        "plural": "Email accounts",
+        "subtitle": "address",
+        "fields": [
+            {
+                "name": "password",
+                "label": "Password",
+                "secret": true,
+                "password": true,
+                "primary": true
+            },
+            {
+                "name": "address",
+                "label": "E-mail address",
+                "type": "email",
+                "copy": true
+            },
+            {
+                "name": "server",
+                "label": "Server",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "port",
+                "label": "Port",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "username",
+                "label": "Username",
+                "copy": true,
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "subscription",
+        "label": "Subscription",
+        "plural": "Subscriptions",
+        "subtitle": "provider",
+        "fields": [
+            {
+                "name": "provider",
+                "label": "Provider",
+                "copy": true,
+                "primary": true
+            },
+            {
+                "name": "account",
+                "label": "Account or customer number",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "renews",
+                "label": "Renewal date",
+                "type": "date",
+                "expires": true,
+                "optional": true
+            },
+            {
+                "name": "url",
+                "label": "Website",
+                "type": "url",
+                "open": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    },
+    {
+        "id": "crypto",
+        "label": "Crypto wallet",
+        "plural": "Crypto wallets",
+        "subtitle": "name",
+        "fields": [
+            {
+                "name": "phrase",
+                "label": "Recovery phrase",
+                "type": "textarea",
+                "secret": true,
+                "primary": true
+            },
+            {
+                "name": "name",
+                "label": "Wallet name",
+                "copy": true
+            },
+            {
+                "name": "address",
+                "label": "Address",
+                "copy": true,
+                "optional": true
+            },
+            {
+                "name": "note",
+                "label": "Note",
+                "type": "textarea",
+                "optional": true
+            }
+        ]
+    }
+]

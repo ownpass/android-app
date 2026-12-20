@@ -2,25 +2,42 @@
 
 The OwnPass Android application: your vault on your phone, for your own OwnPass server.
 
+Status: rewritten for the new OwnPass server and its cryptography. The unit tests and lint pass, but the app has not been tried on a phone yet, so treat it as a preview.
+
 ## Features
 
-- Log in, register the phone as a device and activate it with the e-mailed code.
-- Search, view, copy, add and delete passwords. Passwords are encrypted and decrypted on the phone,
-  in the same format as the Chrome extension.
-- Fill in and save passwords in other apps and browsers (Android autofill).
-- Optional biometric unlock. The vault locks after five minutes away from the app.
+- Log in to your own server, approve the phone with the e-mailed code, two-step verification.
+- Search and filter the vault; view, add, edit and delete items of every type, including one-time codes and loyalty
+  card barcodes. Everything is encrypted and decrypted on the phone.
+- Share items with other accounts after checking their key fingerprint.
+- Password, word and sentence generator.
+- Locks when the screen goes off and after one minute away. Copied secrets are cleared from the clipboard.
+- Unlock with your fingerprint or face.
+- Autofill in other apps and in browsers, and save the logins you type there.
 
-Not included: editing an entry, notes, offline access and account recovery (use the control panel).
+Not yet: scanning a setup QR code, offline access. Account recovery, the master password and devices are managed in the web
+control panel.
+
+## Autofill and biometric unlock
+
+Turn both on under Settings. In Chrome, also choose "Autofill using another service" in Chrome's autofill settings,
+or Chrome does not ask OwnPass.
+
+A website has to match exactly (scheme, host and port), an app by its package name. Picking another login from the
+search asks first, and can remember the app or website on the item.
+
+Biometric unlock keeps a copy of your vault key on the phone, encrypted with an Android Keystore key that only works
+after a biometric check. Logging out removes it, and so does enrolling a new fingerprint. It unlocks a locked app:
+after Android has closed the app you log in with your master password again.
 
 ## Server setup
 
-Register the app as an OAuth client once, on the server:
-
-    php public/index.php ownpass:oauth:create-application --name="Android App" --client=android-app --force
-
-The server must use HTTPS with a certificate that the phone trusts.
+The server knows the app by the client id `android-app`; nothing has to be registered. It must use HTTPS with a
+certificate that the phone trusts.
 
 ## Build
+
+The tests read the shared crypto test vectors from the [`ownpass/spec`](https://github.com/ownpass/spec) repository. Check it out next to this one, under the name `docs`: `git clone https://github.com/ownpass/spec ../docs`.
 
 Only Docker is needed. Building the image accepts the Android SDK licence agreements.
 
@@ -35,9 +52,6 @@ Android only installs an update over the app when it is signed with the same key
 
 Copy `dist/ownpass.apk` to the phone, open it and allow installing from that source. Or, with USB
 debugging enabled and `adb` installed: `adb install -r dist/ownpass.apk`.
-
-To fill in passwords, choose "Enable autofill" in the app's menu. Chrome also needs
-Settings, Autofill services, "Autofill using another service".
 
 ## Requirements
 

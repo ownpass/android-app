@@ -15,8 +15,9 @@ android {
         applicationId = "io.ownpass.android"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // A release on GitHub sets both from its tag.
+        versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
+        versionName = System.getenv("VERSION_NAME") ?: "0.1.0"
     }
 
     signingConfigs {
@@ -53,6 +54,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+
+    // Argon2id, HKDF and X25519, which Android 9 does not offer.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+
+    // Draws the barcodes of loyalty cards.
+    implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")

@@ -26,6 +26,7 @@
             android:name=".autofill.AutofillActivity"
             android:excludeFromRecents="true"
             android:exported="false"
+            android:theme="@style/Theme.OwnPass.Sheet"
             android:windowSoftInputMode="adjustResize" />
 
         <service

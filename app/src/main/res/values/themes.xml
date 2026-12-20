@@ -6,4 +6,9 @@
         <item name="android:fontFamily">@font/red_hat_text</item>
         <item name="android:windowBackground">@color/op_porcelain</item>
     </style>
+    <!-- The autofill sheet, with the app that is filled in still visible above it. -->
+    <style name="Theme.OwnPass.Sheet">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>
