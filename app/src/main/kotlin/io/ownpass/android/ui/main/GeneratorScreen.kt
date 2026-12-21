@@ -1,13 +1,24 @@
 package io.ownpass.android.ui.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +27,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,6 +37,10 @@ import io.ownpass.android.domain.randomPassword
 import io.ownpass.android.domain.rate
 import io.ownpass.android.domain.sentencePassphrase
 import io.ownpass.android.domain.wordPassphrase
+import io.ownpass.android.ui.GreenDark
+import io.ownpass.android.ui.Line
+import io.ownpass.android.ui.Muted
+import io.ownpass.android.ui.Navy
 import io.ownpass.android.ui.SourceCodePro
 import io.ownpass.android.ui.highlightPassword
 import kotlin.math.roundToInt
@@ -31,6 +49,7 @@ private enum class Mode { Characters, Words, Sentence }
 
 private val SEPARATORS = listOf("-" to "Hyphen -", " " to "Space", "." to "Dot .", "_" to "Underscore _")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Count(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -38,10 +57,40 @@ private fun Count(label: String, value: Int, range: IntRange, onChange: (Int) ->
             Text(label, Modifier.weight(1f))
             Text("$value", fontWeight = FontWeight.Bold)
         }
+        val state = rememberSliderState(value.toFloat(), 0, range.first.toFloat()..range.last.toFloat())
         Slider(
-            value.toFloat(), { onChange(it.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
+            state, { state.value = it; onChange(it.roundToInt()) },
+            // A round handle on a thin line, to match the switches.
+            thumb = { Box(Modifier.size(20.dp).background(GreenDark, CircleShape)) },
+            track = {
+                SliderDefaults.Track(
+                    it, Modifier.height(4.dp), drawStopIndicator = null,
+                    thumbTrackGapSize = 0.dp, trackInsideCornerSize = 0.dp,
+                )
+            },
         )
+    }
+}
+
+/** One bar in equal parts, because exactly one mode is in use. */
+@Composable
+private fun ModePicker(chosen: Mode, onChoose: (Mode) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Line, CardShape).padding(4.dp).selectableGroup()) {
+        Mode.entries.forEach { mode ->
+            val selected = mode == chosen
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) Color.White else Color.Transparent)
+                    .selectable(selected, role = Role.Tab) { onChoose(mode) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    mode.name, color = if (selected) Navy else Muted,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 
@@ -76,6 +125,7 @@ fun GeneratorPage(app: AppController, onUse: ((String) -> Unit)? = null) {
         actions = { IconAction(Icons.Again, "Generate again") { again++ } },
         bottom = { if (onUse == null) TabBar(app) },
     ) {
+        ModePicker(mode) { mode = it }
         Card {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -84,9 +134,6 @@ fun GeneratorPage(app: AppController, onUse: ((String) -> Unit)? = null) {
                 )
                 if (made.text.isNotEmpty()) Hint("${rate(made.bits)} · about ${made.bits.roundToInt()} bits")
             }
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Mode.entries.forEach { FilterChip(mode == it, { mode = it }, { Text(it.name) }) }
         }
         Card {
             when (mode) {
