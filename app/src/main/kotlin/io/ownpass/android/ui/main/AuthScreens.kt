@@ -5,6 +5,7 @@ import io.ownpass.android.ui.GreenTint
 import io.ownpass.android.ui.GreenDark
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,7 @@ import io.ownpass.android.R
 import io.ownpass.android.api.normalizeServerUrl
 import io.ownpass.android.session.LoginStep
 import io.ownpass.android.ui.Green
+import io.ownpass.android.ui.Muted
 
 @Composable
 private fun Intro(title: String, text: String) {
@@ -42,7 +44,10 @@ private fun Intro(title: String, text: String) {
             Modifier.size(72.dp).background(Green, RoundedCornerShape(18.dp)),
         )
         Text(title, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall)
-        Hint(text)
+        Text(
+            text, Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp), color = Muted,
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
@@ -85,14 +90,14 @@ fun LoginStepForm(app: AppController, step: LoginStep, deviceName: String) {
     Page("", onBack = app::cancelLogin) {
         when (step) {
             is LoginStep.Device -> {
-                Intro("Approve this phone", "This phone is new to your account. We will send a code to $email.")
+                Intro("Approve this phone", "This phone is new to your account. We will send a code to:\n$email")
                 Input(name, { name = it }, "Device name")
                 Problem(app.message)
                 Primary("Send the code", enabled = !app.busy && name.isNotBlank()) { app.registerDevice(name) }
             }
 
             is LoginStep.Code -> {
-                Intro("Approve this phone", "Enter the code we sent to $email.")
+                Intro("Approve this phone", "Enter the code we sent to:\n$email")
                 Input(code, { code = it }, "Activation code")
                 Problem(app.message)
                 Primary("Approve phone", enabled = !app.busy && code.isNotBlank()) { app.activate(step.deviceId, code) }
