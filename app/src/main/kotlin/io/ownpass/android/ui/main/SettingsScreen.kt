@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.ownpass.android.autofill.Browser
+import io.ownpass.android.autofill.browserAutofillSettings
 import io.ownpass.android.ui.Porcelain
 import java.text.DateFormat
 import java.util.Date
@@ -74,6 +76,16 @@ fun SettingsPage(app: AppController, onWebPanel: () -> Unit) {
                 Text("Autofill service")
                 Hint(if (app.autofillOn) "On" else "Off")
             }
+            app.browsersToSwitch.forEach { browser ->
+                HorizontalDivider(color = Porcelain)
+                Column(
+                    Modifier.fillMaxWidth().clickable { activity?.let { openAutofillSettings(it, browser) } }
+                        .heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text("${browser.label} is not using OwnPass yet")
+                    Hint("Choose \"Autofill using another service\" in its settings, then restart it.")
+                }
+            }
         }
 
         SectionTitle("Account")
@@ -84,6 +96,14 @@ fun SettingsPage(app: AppController, onWebPanel: () -> Unit) {
             }
         }
         TextButton(app::logout) { Text("Log out") }
+    }
+}
+
+private fun openAutofillSettings(activity: Activity, browser: Browser) {
+    try {
+        activity.startActivity(browserAutofillSettings(browser))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(activity, "Open the autofill settings of ${browser.label}.", Toast.LENGTH_LONG).show()
     }
 }
 

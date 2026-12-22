@@ -100,7 +100,7 @@ fun ItemDetail(app: AppController, id: String) {
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TypeTile(type.id)
+            TypeTile(type.id, app.icons, item.fields["url"].orEmpty())
             Column(Modifier.padding(start = 12.dp)) {
                 Text(item.name, style = MaterialTheme.typography.headlineSmall)
                 Hint("${type.label} · changed ${day(item.updatedAt)}")

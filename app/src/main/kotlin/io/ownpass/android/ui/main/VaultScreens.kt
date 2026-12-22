@@ -1,5 +1,7 @@
 package io.ownpass.android.ui.main
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,16 +32,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.ownpass.android.domain.SiteIcons
 import io.ownpass.android.domain.totpCode
 import io.ownpass.android.ui.Amber
 import io.ownpass.android.ui.GreenDark
@@ -52,6 +58,10 @@ import io.ownpass.android.vault.fingerprintOf
 import io.ownpass.android.vault.primaryField
 import io.ownpass.android.vault.summarize
 import io.ownpass.android.vault.typeOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 @Composable
 fun TabBar(app: AppController) {
@@ -185,11 +195,37 @@ fun VaultList(app: AppController) {
     }
 }
 
+/** The icon of the website of an item, and the icon of its type until that is there or without one. */
 @Composable
-fun TypeTile(type: String) {
-    Box(Modifier.size(40.dp).background(Porcelain, RoundedCornerShape(12.dp)), Alignment.Center) {
-        Icon(Icons.type(type), null, Modifier.size(21.dp))
+fun TypeTile(type: String, icons: SiteIcons? = null, url: String = "") {
+    val cached = remember(icons, url) { icons?.cached(url)?.let(::decodeIcon) }
+    val image by produceState(cached, icons, url) {
+        // The row may be reused for another item.
+        value = cached
+        if (value == null && icons != null && url.isNotEmpty()) {
+            value = withContext(Dispatchers.IO) { downloads.withPermit { icons.load(url)?.let(::decodeIcon) } }
+        }
     }
+
+    Box(Modifier.size(40.dp).background(Porcelain, RoundedCornerShape(12.dp)), Alignment.Center) {
+        val shown = image
+        if (shown == null) {
+            Icon(Icons.type(type), null, Modifier.size(21.dp))
+        } else {
+            Image(shown, null, Modifier.size(24.dp))
+        }
+    }
+}
+
+private val downloads = Semaphore(4)
+
+/** Null when the bytes are no image, or one that is far too large to be an icon. */
+private fun decodeIcon(bytes: ByteArray): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return null
+
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
 }
 
 @Composable
@@ -203,7 +239,7 @@ private fun ItemRow(app: AppController, item: Item, type: ItemType) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TypeTile(type.id)
+            TypeTile(type.id, app.icons, item.fields["url"].orEmpty())
             Column {
                 Text(item.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(

@@ -122,7 +122,7 @@ fun FillSheet(app: AppController, url: String, onFill: (String, String) -> Unit,
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            TypeTile(typeOf(vault.types, login.item).id)
+                            TypeTile(typeOf(vault.types, login.item).id, app.icons, login.item.fields["url"].orEmpty())
                             Column(Modifier.weight(1f)) {
                                 Text(login.item.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Hint(login.username.ifEmpty { "No username" })

@@ -20,8 +20,9 @@ control panel.
 
 ## Autofill and biometric unlock
 
-Turn both on under Settings. In Chrome, also choose "Autofill using another service" in Chrome's autofill settings,
-or Chrome does not ask OwnPass.
+Turn both on under Settings. In Chrome, Vivaldi and other Chromium browsers, also choose "Autofill using another
+service" in the browser's autofill settings and restart it, or the browser does not ask OwnPass. Settings lists the
+browsers that say they still use their own autofill.
 
 A website has to match exactly (scheme, host and port), an app by its package name. Picking another login from the
 search asks first, and can remember the app or website on the item.

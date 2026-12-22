@@ -16,7 +16,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.ownpass.android.autofill.Browser
+import io.ownpass.android.autofill.browsersToSwitch
 import io.ownpass.android.security.BiometricUnlock
+import io.ownpass.android.domain.SiteIcons
 import io.ownpass.android.session.LoginStep
 import io.ownpass.android.session.SessionManager
 import io.ownpass.android.session.SessionState
@@ -123,8 +126,16 @@ class AppController(
     val biometricOn: Boolean
         get() = revision.let { manager.accountId?.let(biometrics::isEnabledFor) == true }
 
+    /** Installed browsers that still use their own autofill, while OwnPass is the service of Android. */
+    var browsersToSwitch by mutableStateOf(emptyList<Browser>())
+        private set
+
     private var openVault: Vault? = null
     private var openSharing: Sharing? = null
+
+    /** Lives as long as the open vault. */
+    var icons: SiteIcons? = null
+        private set
 
     init {
         manager.lockAfterMillis = settings.lockAfterSeconds * 1000L
@@ -178,6 +189,7 @@ class AppController(
         if (manager.state != SessionState.UNLOCKED) {
             openVault = null
             openSharing = null
+            icons = null
             report = null
             syncedAt = null
             query = ""
@@ -289,6 +301,9 @@ class AppController(
 
     fun refreshAutofill() {
         autofillOn = context.getSystemService(AutofillManager::class.java)?.hasEnabledAutofillServices() == true
+        scope.launch {
+            browsersToSwitch = if (autofillOn) withContext(Dispatchers.IO) { browsersToSwitch(context) } else emptyList()
+        }
     }
 
     fun setLockAfter(seconds: Int) {
@@ -306,6 +321,7 @@ class AppController(
         val vault = Vault(api, unlocked, PreferencesSeenStore(context, id), Pins(PreferencesPinStore(context, id)))
         openVault = vault
         openSharing = Sharing(api, vault, unlocked)
+        icons = SiteIcons(api)
         revision++
         // The login call is still finishing when this runs, so sync on the next turn of the main loop.
         main.post { sync() }
