@@ -53,6 +53,11 @@ jobs:
           name: ownpass-apk
           path: android-app/dist/ownpass.apk
           if-no-files-found: error
+      - name: Take the release notes from the changelog
+        if: env.RELEASE == 'true'
+        run: |
+          awk -v version="[${GITHUB_REF_NAME#v}]" '/^## / { on = ($2 == version); next } /^\[[^]]*\]: / { on = 0 } on' android-app/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q . "$RUNNER_TEMP/notes.md"
       - name: Release
         if: env.RELEASE == 'true'
         working-directory: android-app
@@ -62,4 +67,4 @@ jobs:
           apk="ownpass-$VERSION_NAME.apk"
           cp dist/ownpass.apk "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --verify-tag --generate-notes
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
