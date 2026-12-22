@@ -48,6 +48,10 @@ This runs the unit tests and lint, and writes `dist/ownpass.apk`.
 The first build creates a signing key in `keystore/`. Back that folder up and keep it private:
 Android only installs an update over the app when it is signed with the same key.
 
+GitHub Actions runs the same script for every push to `master` and attaches the signed APK to the run. Download the
+latest one with `gh run download --name ownpass-apk`. It signs with the `ANDROID_KEYSTORE_BASE64` (the base64 of
+`keystore/release.jks`) and `ANDROID_KEYSTORE_PASSWORD` repository secrets.
+
 ## Install
 
 Copy `dist/ownpass.apk` to the phone, open it and allow installing from that source. Or, with USB

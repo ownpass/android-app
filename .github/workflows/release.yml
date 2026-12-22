@@ -13,8 +13,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      # Pull requests are built with a throwaway key: only a release is signed with the real one.
       RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      # Pull requests are built with a throwaway key: master and releases are signed with the real one.
+      SIGNED: ${{ github.event_name != 'pull_request' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,7 +33,7 @@ jobs:
           echo "VERSION_NAME=$version" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_ENV"
       - name: Restore the signing key
-        if: env.RELEASE == 'true'
+        if: env.SIGNED == 'true'
         working-directory: android-app
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -44,6 +45,13 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/release.jks
           printf '%s' "$KEYSTORE_PASSWORD" > keystore/password
       - run: ./android-app/build.sh
+      - name: Upload the APK
+        if: env.SIGNED == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ownpass-apk
+          path: android-app/dist/ownpass.apk
+          if-no-files-found: error
       - name: Release
         if: env.RELEASE == 'true'
         working-directory: android-app
