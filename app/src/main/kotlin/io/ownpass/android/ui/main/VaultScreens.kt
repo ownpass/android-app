@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -54,7 +55,11 @@ import io.ownpass.android.vault.typeOf
 
 @Composable
 fun TabBar(app: AppController) {
-    NavigationBar(containerColor = Color.White, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
+    NavigationBar(
+        modifier = Modifier.height(60.dp),
+        containerColor = Color.White,
+        windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+    ) {
         listOf(
             Triple(Route.VaultList, "Vault", Icons.Vault),
             Triple(Route.Generator, "Generator", Icons.Dice),
@@ -63,8 +68,8 @@ fun TabBar(app: AppController) {
             NavigationBarItem(
                 selected = app.routes.last() == route,
                 onClick = { app.tab(route) },
-                icon = { Icon(icon, null) },
-                label = { Text(label) },
+                icon = { Icon(icon, null, Modifier.size(20.dp)) },
+                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
             )
         }
     }
