@@ -6,11 +6,10 @@
         "subtitle": "username",
         "fields": [
             {
-                "name": "password",
-                "label": "Password",
-                "secret": true,
-                "password": true,
-                "primary": true
+                "name": "url",
+                "label": "Website",
+                "type": "url",
+                "open": true
             },
             {
                 "name": "username",
@@ -18,22 +17,16 @@
                 "copy": true
             },
             {
-                "name": "url",
-                "label": "Website",
-                "type": "url",
-                "open": true
+                "name": "password",
+                "label": "Password",
+                "secret": true,
+                "password": true,
+                "primary": true
             },
             {
                 "name": "otherUrls",
                 "label": "Other websites",
                 "type": "textarea",
-                "optional": true
-            },
-            {
-                "name": "otp",
-                "label": "One-time code",
-                "secret": true,
-                "otp": true,
                 "optional": true
             },
             {

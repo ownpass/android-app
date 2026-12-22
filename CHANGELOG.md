@@ -13,5 +13,6 @@ All notable changes to the OwnPass Android app are listed here. The format is ba
 ### Changed
 
 - The app is rewritten for the new server.
+- A login starts with the website, then the username and the password, and has no one-time code field.
 
 [Unreleased]: https://github.com/ownpass/android-app/commits/master
