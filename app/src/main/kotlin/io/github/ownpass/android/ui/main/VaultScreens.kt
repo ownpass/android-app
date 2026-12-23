@@ -125,6 +125,7 @@ fun VaultList(app: AppController) {
     Box(Modifier.fillMaxSize()) {
         Page(
             "Vault",
+            leading = { MarkTile(36.dp, 10.dp, Modifier.padding(end = 2.dp)) },
             actions = { IconAction(Icons.Lock, "Lock vault", onClick = app::lockNow) },
             bottom = { TabBar(app) },
             scroll = false,

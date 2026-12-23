@@ -6,6 +6,10 @@ All notable changes to the OwnPass Android app are listed here. The format is ba
 
 ## [Unreleased]
 
+### Added
+
+- The OwnPass mark in the header of the vault and on the account card in Settings.
+
 ### Changed
 
 - **Breaking:** the app ID is now `io.github.ownpass.android`. This version installs next to 0.1.0: remove the old app and

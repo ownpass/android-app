@@ -1,5 +1,6 @@
 package io.github.ownpass.android.ui.main
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -38,10 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,8 +53,11 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.ownpass.android.R
 import io.github.ownpass.android.ui.ControlShape
+import io.github.ownpass.android.ui.Green
 import io.github.ownpass.android.ui.Line
 import io.github.ownpass.android.ui.Muted
 import io.github.ownpass.android.ui.Navy
@@ -65,12 +72,22 @@ fun IconAction(icon: ImageVector, label: String, tint: Color = Navy, onClick: ()
     IconButton(onClick) { Icon(icon, label, tint = tint) }
 }
 
+/** The OwnPass mark in white on a green tile. */
+@Composable
+fun MarkTile(size: Dp, corner: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).background(Green, RoundedCornerShape(corner)).clipToBounds(), Alignment.Center) {
+        // The drawable has the wide margin of a launcher icon, so it is drawn larger than the tile.
+        Image(painterResource(R.drawable.ic_mark), null, Modifier.requiredSize(size * 1.4f))
+    }
+}
+
 /** A top bar, a scrolling body and an optional bar at the bottom. */
 @Composable
 fun Page(
     title: String,
     onBack: (() -> Unit)? = null,
     backIcon: ImageVector = Icons.Back,
+    leading: @Composable () -> Unit = {},
     actions: @Composable () -> Unit = {},
     bottom: @Composable () -> Unit = {},
     scroll: Boolean = true,
@@ -82,6 +99,7 @@ fun Page(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) IconAction(backIcon, "Back", onClick = onBack)
+            leading()
             Text(title, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleLarge)
             actions()
         }
