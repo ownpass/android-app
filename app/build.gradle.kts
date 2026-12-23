@@ -6,13 +6,13 @@ plugins {
 val keystore = rootProject.file("keystore/release.jks")
 
 android {
-    namespace = "io.ownpass.android"
+    namespace = "io.github.ownpass.android"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "io.ownpass.android"
+        applicationId = "io.github.ownpass.android"
         minSdk = 28
         targetSdk = 37
         // A release on GitHub sets both from its tag.
