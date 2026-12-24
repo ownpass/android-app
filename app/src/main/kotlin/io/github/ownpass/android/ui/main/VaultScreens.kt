@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -130,12 +129,7 @@ fun VaultList(app: AppController) {
             bottom = { TabBar(app) },
             scroll = false,
         ) {
-            OutlinedTextField(
-                app.query, { app.query = it }, Modifier.fillMaxWidth(),
-                placeholder = { Text("Search your vault") },
-                leadingIcon = { Icon(Icons.Search, null, tint = Muted) },
-                singleLine = true, shape = RoundedCornerShape(26.dp),
-            )
+            SearchField(app.query, { app.query = it }, "Search your vault")
             Row(
                 Modifier.clip(RoundedCornerShape(22.dp)).background(Color.White).clickable { filtering = true }
                     .heightIn(min = 44.dp).padding(horizontal = 16.dp),

@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -41,12 +43,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
@@ -58,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ownpass.android.R
 import io.github.ownpass.android.ui.ControlShape
 import io.github.ownpass.android.ui.Green
+import io.github.ownpass.android.ui.GreenDark
 import io.github.ownpass.android.ui.Line
 import io.github.ownpass.android.ui.Muted
 import io.github.ownpass.android.ui.Navy
@@ -220,5 +226,40 @@ fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, 
         text = { Text(text) },
         confirmButton = { TextButton(onConfirm) { Text(action, color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onCancel) { Text("Cancel") } },
+    )
+}
+
+/** A search box that is lower than a text field of Material, which is at least 56dp. It grows with large text. */
+@Composable
+fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String) {
+    var focused by remember { mutableStateOf(false) }
+    val style = MaterialTheme.typography.bodyLarge
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        singleLine = true,
+        textStyle = style.copy(color = Navy),
+        cursorBrush = SolidColor(GreenDark),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Search,
+        ),
+        decorationBox = { field ->
+            Row(
+                Modifier.background(Color.White, CircleShape)
+                    .border(if (focused) 2.dp else 1.dp, if (focused) GreenDark else Muted, CircleShape)
+                    .heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Search, null, Modifier.size(20.dp), tint = Muted)
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(placeholder, style = style, color = Muted)
+                    field()
+                }
+            }
+        },
     )
 }
