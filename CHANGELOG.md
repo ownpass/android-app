@@ -9,6 +9,8 @@ All notable changes to the OwnPass Android app are listed here. The format is ba
 ### Added
 
 - The OwnPass mark in the header of the vault and on the account card in Settings.
+- A layout for tablets and other wide windows: a sidebar, and the vault list next to the item. Tablets can be used in
+  landscape.
 
 ### Changed
 

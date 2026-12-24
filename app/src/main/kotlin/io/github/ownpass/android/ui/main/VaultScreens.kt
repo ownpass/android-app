@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -64,6 +67,9 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun TabBar(app: AppController) {
+    // A large window has the sidebar instead.
+    if (LocalTwoPane.current) return
+
     NavigationBar(
         modifier = Modifier.height(60.dp),
         containerColor = Color.White,
@@ -104,10 +110,34 @@ private fun Warnings(app: AppController) {
     report?.unreadable?.size?.takeIf { it > 0 }?.let { Text("$it items cannot be decrypted.", color = Amber) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VaultList(app: AppController) {
+    if (app.vault == null) return
+
+    Box(Modifier.fillMaxSize()) {
+        Page(
+            "Vault",
+            leading = { MarkTile(36.dp, 10.dp, Modifier.padding(end = 2.dp)) },
+            actions = { IconAction(Icons.Lock, "Lock vault", onClick = app::lockNow) },
+            bottom = { TabBar(app) },
+            scroll = false,
+        ) {
+            VaultItems(app, selected = null, open = { app.go(Route.Detail(it)) })
+        }
+        FloatingActionButton(
+            { app.go(Route.NewItem) },
+            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 96.dp),
+            containerColor = GreenDark, contentColor = Color.White,
+        ) { Icon(Icons.Plus, "Add item") }
+    }
+}
+
+/** The search box, the filter and the items. [selected] is the item that is shown next to the list. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ColumnScope.VaultItems(app: AppController, selected: String?, open: (String) -> Unit) {
     val vault = app.vault ?: return
+    val twoPane = LocalTwoPane.current
     var filtering by remember { mutableStateOf(false) }
     val types = vault.types
     val items = vault.items.values.map { it to typeOf(types, it) }.sortedBy { it.first.name.lowercase() }
@@ -120,79 +150,87 @@ fun VaultList(app: AppController) {
         (filter == null || type.id == filter) && words.all(text::contains)
     }
     val label = { id: String -> items.first { it.second.id == id }.second.let { it.plural ?: it.label } }
+    val options = {
+        listOf<Triple<String?, String, ImageVector>>(Triple(null, "All items", Icons.Vault)) +
+            counts.keys.sortedBy { label(it).lowercase() }.map { Triple(it, label(it), Icons.type(it)) }
+    }
+    val choose = { id: String? ->
+        app.typeFilter = id
+        filtering = false
+    }
 
-    Box(Modifier.fillMaxSize()) {
-        Page(
-            "Vault",
-            leading = { MarkTile(36.dp, 10.dp, Modifier.padding(end = 2.dp)) },
-            actions = { IconAction(Icons.Lock, "Lock vault", onClick = app::lockNow) },
-            bottom = { TabBar(app) },
-            scroll = false,
+    SearchField(app.query, { app.query = it }, "Search your vault")
+    Box {
+        Row(
+            Modifier.clip(RoundedCornerShape(22.dp)).background(Color.White).clickable { filtering = true }
+                .heightIn(min = 44.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SearchField(app.query, { app.query = it }, "Search your vault")
-            Row(
-                Modifier.clip(RoundedCornerShape(22.dp)).background(Color.White).clickable { filtering = true }
-                    .heightIn(min = 44.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(filter?.let(label) ?: "All items", fontWeight = FontWeight.Medium)
-                Text("${filter?.let { counts[it] } ?: items.size}", color = Muted)
-                Icon(Icons.Down, null, Modifier.size(18.dp))
-            }
-            Problem(app.message)
-            Warnings(app)
-            if (app.busy) Hint("Please wait")
-            if (!app.busy && shown.isEmpty()) {
-                Hint(if (items.isEmpty()) "Your vault is empty. Tap + to add your first item." else "Nothing found.")
-            }
-            LazyColumn(Modifier.weight(1f)) {
-                itemsIndexed(shown, key = { _, it -> it.first.id }) { index, (item, type) ->
-                    val top = if (index == 0) 16.dp else 0.dp
-                    val end = if (index == shown.lastIndex) 16.dp else 0.dp
-                    Column(Modifier.clip(RoundedCornerShape(top, top, end, end)).background(Color.White)) {
-                        ItemRow(app, item, type)
-                        if (index < shown.lastIndex) HorizontalDivider(color = Porcelain)
-                    }
+            Text(filter?.let(label) ?: "All items", fontWeight = FontWeight.Medium)
+            Text("${filter?.let { counts[it] } ?: items.size}", color = Muted)
+            Icon(Icons.Down, null, Modifier.size(18.dp))
+        }
+        // A large window has room for a menu under the button; a phone gets a sheet.
+        if (twoPane) {
+            DropdownMenu(filtering, { filtering = false }, Modifier.width(300.dp)) {
+                options().forEach { (id, text, icon) ->
+                    FilterRow(text, icon, if (id == null) items.size else counts.getValue(id), id == filter) { choose(id) }
                 }
             }
         }
-        FloatingActionButton(
-            { app.go(Route.NewItem) },
-            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 96.dp),
-            containerColor = GreenDark, contentColor = Color.White,
-        ) { Icon(Icons.Plus, "Add item") }
+    }
+    // The pane next to the list shows the message of any other screen.
+    if (!twoPane || app.routes.last() == Route.VaultList) Problem(app.message)
+    Warnings(app)
+    if (app.busy) Hint("Please wait")
+    if (!app.busy && shown.isEmpty()) {
+        Hint(if (items.isEmpty()) "Your vault is empty. Tap + to add your first item." else "Nothing found.")
+    }
+    LazyColumn(Modifier.weight(1f)) {
+        itemsIndexed(shown, key = { _, it -> it.first.id }) { index, (item, type) ->
+            val top = if (index == 0) 16.dp else 0.dp
+            val end = if (index == shown.lastIndex) 16.dp else 0.dp
+            val chosen = item.id == selected
+            Column(Modifier.clip(RoundedCornerShape(top, top, end, end)).background(if (chosen) GreenTint else Color.White)) {
+                ItemRow(app, item, type, chosen) { open(item.id) }
+                if (index < shown.lastIndex) HorizontalDivider(color = Porcelain)
+            }
+        }
     }
 
-    if (filtering) {
+    if (filtering && !twoPane) {
         ModalBottomSheet({ filtering = false }, containerColor = Color.White) {
             Text("Show", Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.titleLarge)
             LazyColumn(Modifier.padding(10.dp)) {
-                val options = listOf<Triple<String?, String, ImageVector>>(Triple(null, "All items", Icons.Vault)) +
-                    counts.keys.sortedBy { label(it).lowercase() }.map { Triple(it, label(it), Icons.type(it)) }
-                itemsIndexed(options) { _, (id, text, icon) ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .background(if (id == filter) GreenTint else Color.White)
-                            .clickable { app.typeFilter = id; filtering = false }
-                            .heightIn(min = 52.dp).padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Icon(icon, null, Modifier.size(22.dp))
-                        Text(text, Modifier.weight(1f))
-                        Text("${if (id == null) items.size else counts[id]}", color = Muted)
-                        if (id == filter) Icon(Icons.Check, "Chosen", Modifier.size(20.dp), tint = GreenDark)
-                    }
+                itemsIndexed(options()) { _, (id, text, icon) ->
+                    FilterRow(text, icon, if (id == null) items.size else counts.getValue(id), id == filter) { choose(id) }
                 }
             }
         }
     }
 }
 
+@Composable
+private fun FilterRow(text: String, icon: ImageVector, count: Int, chosen: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(if (chosen) GreenTint else Color.White)
+            .clickable(onClick = onClick)
+            .heightIn(min = 52.dp).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, Modifier.size(22.dp))
+        Text(text, Modifier.weight(1f))
+        Text("$count", color = Muted)
+        if (chosen) Icon(Icons.Check, "Chosen", Modifier.size(20.dp), tint = GreenDark)
+    }
+}
+
 /** The icon of the website of an item, and the icon of its type until that is there or without one. */
 @Composable
-fun TypeTile(type: String, icons: SiteIcons? = null, url: String = "") {
+fun TypeTile(type: String, icons: SiteIcons? = null, url: String = "", background: Color = Porcelain) {
     val cached = remember(icons, url) { icons?.cached(url)?.let(::decodeIcon) }
     val image by produceState(cached, icons, url) {
         // The row may be reused for another item.
@@ -202,7 +240,7 @@ fun TypeTile(type: String, icons: SiteIcons? = null, url: String = "") {
         }
     }
 
-    Box(Modifier.size(40.dp).background(Porcelain, RoundedCornerShape(12.dp)), Alignment.Center) {
+    Box(Modifier.size(40.dp).background(background, RoundedCornerShape(12.dp)), Alignment.Center) {
         val shown = image
         if (shown == null) {
             Icon(Icons.type(type), null, Modifier.size(21.dp))
@@ -224,17 +262,17 @@ private fun decodeIcon(bytes: ByteArray): ImageBitmap? {
 }
 
 @Composable
-private fun ItemRow(app: AppController, item: Item, type: ItemType) {
+private fun ItemRow(app: AppController, item: Item, type: ItemType, selected: Boolean, open: () -> Unit) {
     val summary = summarize(item, type, { app.sharing?.nameOf(it) })
     val primary = primaryField(item, type)
 
     Row(Modifier.padding(start = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).clickable { app.go(Route.Detail(item.id)) }.heightIn(min = 62.dp),
+            Modifier.weight(1f).clickable(onClick = open).heightIn(min = 62.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TypeTile(type.id, app.icons, item.fields["url"].orEmpty())
+            TypeTile(type.id, app.icons, item.fields["url"].orEmpty(), if (selected) Color.White else Porcelain)
             Column {
                 Text(item.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -244,7 +282,7 @@ private fun ItemRow(app: AppController, item: Item, type: ItemType) {
             }
         }
         if (primary == null || "barcode" in primary.flags) {
-            IconAction(Icons.Chevron, "Open ${item.name}", Muted) { app.go(Route.Detail(item.id)) }
+            IconAction(Icons.Chevron, "Open ${item.name}", Muted, open)
         } else {
             val what = if ("otp" in primary.flags) "one-time code" else primary.label.lowercase()
             IconAction(Icons.Copy, "Copy ${item.name} $what", Muted) {

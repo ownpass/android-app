@@ -80,54 +80,88 @@ fun ItemDetail(app: AppController, id: String) {
     val owner = item.access == Access.OWNER
     val primary = primaryField(item, type)
 
-    Page(
-        "",
-        onBack = app::back,
-        actions = {
-            if (owner) IconAction(Icons.Share, "Share") { app.go(Route.Share(id)) }
-            if (item.access != Access.VIEW) {
-                IconAction(Icons.Edit, "Edit") { app.go(Route.Edit(id, item.type, item.name, item.fields)) }
-            }
-            Box {
-                IconAction(Icons.More, "More options") { menu = true }
-                DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(
-                        { Text(if (owner) "Delete" else "Remove from my vault") },
-                        { menu = false; confirming = true },
-                    )
-                }
-            }
-        },
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TypeTile(type.id, app.icons, item.fields["url"].orEmpty())
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(item.name, style = MaterialTheme.typography.headlineSmall)
-                Hint("${type.label} · changed ${day(item.updatedAt)}")
-                if (!owner) Hint("Shared by ${app.sharing?.nameOf(item.ownerId) ?: "someone"}")
+    val moreMenu: @Composable () -> Unit = {
+        Box {
+            IconAction(Icons.More, "More options") { menu = true }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(
+                    { Text(if (owner) "Delete" else "Remove from my vault") },
+                    { menu = false; confirming = true },
+                )
             }
         }
-        Problem(app.message)
+    }
+    val edit = { app.go(Route.Edit(id, item.type, item.name, item.fields)) }
+    val share = { app.go(Route.Share(id)) }
 
-        val barcode = type.fields.firstOrNull { "barcode" in it.flags && !item.fields[it.name].isNullOrEmpty() }
+    val barcode = type.fields.firstOrNull { "barcode" in it.flags && !item.fields[it.name].isNullOrEmpty() }
+    val barcodeCard: @Composable () -> Unit = {
         if (barcode != null) {
             val format = type.fields.firstOrNull { "barcodeFormat" in it.flags }?.let { item.fields[it.name] }
             Barcode(item.fields.getValue(barcode.name), format.orEmpty())
         }
-
-        Card {
-            type.fields
-                .filter { !item.fields[it.name].isNullOrEmpty() && "barcodeFormat" !in it.flags }
-                .forEachIndexed { index, field ->
-                    if (index > 0) HorizontalDivider(color = Porcelain)
-                    FieldRow(app, item, field)
-                }
-        }
-
+    }
+    val filled = type.fields.filter { !item.fields[it.name].isNullOrEmpty() && "barcodeFormat" !in it.flags }
+    val copyPrimary: @Composable () -> Unit = {
         if (primary != null && "otp" !in primary.flags) {
             Primary("Copy ${primary.label.lowercase()}", icon = Icons.Copy) {
                 app.copy(primary.label, item.fields.getValue(primary.name), primary.secret)
             }
+        }
+    }
+    val subtitle: @Composable () -> Unit = {
+        Hint("${type.label} · changed ${day(item.updatedAt)}")
+        if (!owner) Hint("Shared by ${app.sharing?.nameOf(item.ownerId) ?: "someone"}")
+    }
+
+    if (LocalTwoPane.current) {
+        DetailPane {
+            DetailHeader(
+                name = item.name,
+                tile = { TypeTile(type.id, app.icons, item.fields["url"].orEmpty(), Color.White) },
+                subtitle = subtitle,
+            ) {
+                if (owner) HeaderButton("Share", Icons.Share, share)
+                if (item.access != Access.VIEW) HeaderButton("Edit", Icons.Edit, edit)
+                moreMenu()
+            }
+            Problem(app.message)
+            val (main, extra) = splitFields(filled)
+            Columns(
+                first = if (barcode == null && main.isEmpty()) null else {
+                    {
+                        barcodeCard()
+                        FieldCard(app, item, main)
+                        // A card number is what a person at a till is after.
+                        if (barcode != null) copyPrimary()
+                    }
+                },
+                second = if (extra.isEmpty()) null else {
+                    { FieldCard(app, item, extra) }
+                },
+            )
+        }
+    } else {
+        Page(
+            "",
+            onBack = app::back,
+            actions = {
+                if (owner) IconAction(Icons.Share, "Share", onClick = share)
+                if (item.access != Access.VIEW) IconAction(Icons.Edit, "Edit", onClick = edit)
+                moreMenu()
+            },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TypeTile(type.id, app.icons, item.fields["url"].orEmpty())
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(item.name, style = MaterialTheme.typography.headlineSmall)
+                    subtitle()
+                }
+            }
+            Problem(app.message)
+            barcodeCard()
+            FieldCard(app, item, filled)
+            copyPrimary()
         }
     }
 
@@ -142,6 +176,18 @@ fun ItemDetail(app: AppController, id: String) {
             },
             onCancel = { confirming = false },
         )
+    }
+}
+
+@Composable
+private fun FieldCard(app: AppController, item: Item, fields: List<ItemField>) {
+    if (fields.isEmpty()) return
+
+    Card {
+        fields.forEachIndexed { index, field ->
+            if (index > 0) HorizontalDivider(color = Porcelain)
+            FieldRow(app, item, field)
+        }
     }
 }
 
