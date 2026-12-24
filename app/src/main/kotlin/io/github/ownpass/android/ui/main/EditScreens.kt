@@ -41,7 +41,7 @@ fun NewItemList(app: AppController) {
     var query by rememberSaveable { mutableStateOf("") }
 
     Page("New item", onBack = app::back, backIcon = Icons.Close) {
-        Input(query, { query = it }, "Search item types")
+        SearchField(query, { query = it }, "Search item types")
         val found = searchTypes(vault.types, query)
         if (found.isEmpty()) {
             Hint("No type matches.")

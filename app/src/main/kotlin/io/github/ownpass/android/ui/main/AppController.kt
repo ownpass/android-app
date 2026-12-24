@@ -49,6 +49,12 @@ sealed interface Route {
         var title by mutableStateOf(title)
         val values = mutableStateMapOf<String, String>().apply { putAll(values) }
 
+        private val startTitle = title
+        private val startValues = values.filterValues { it.isNotEmpty() }
+
+        /** Whether leaving now would lose something that was typed. */
+        val changed get() = title != startTitle || values.filterValues { it.isNotEmpty() } != startValues
+
         /** The item as it was when editing started. */
         var original: Item? = null
     }
@@ -164,6 +170,12 @@ class AppController(
         message = null
         routes.clear()
         routes.add(route)
+    }
+
+    /** Shows an item next to the list, in place of whatever was there. */
+    fun select(id: String) {
+        tab(Route.VaultList)
+        routes.add(Route.Detail(id))
     }
 
     /** Runs a call that blocks. One at a time; the error message of a failure is shown. */

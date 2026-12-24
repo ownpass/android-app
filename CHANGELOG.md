@@ -9,11 +9,14 @@ All notable changes to the OwnPass Android app are listed here. The format is ba
 ### Added
 
 - The OwnPass mark in the header of the vault and on the account card in Settings.
+- A layout for tablets and other wide windows: a sidebar, and the vault list next to the item. Tablets can be used in
+  landscape.
 
 ### Changed
 
 - **Breaking:** the app ID is now `io.github.ownpass.android`. This version installs next to 0.1.0: remove the old app and
   set up the new one again, including autofill.
+- The search fields are lower.
 
 ## [0.1.0] - 2026-12-23
 

@@ -98,7 +98,7 @@ fun FillSheet(app: AppController, url: String, onFill: (String, String) -> Unit,
     }
 
     Sheet("Fill with OwnPass", siteName(url), onClose) {
-        if (searching) Input(query, { query = it }, "Search your vault")
+        if (searching) SearchField(query, { query = it }, "Search your vault")
         Problem(app.message)
         if (shown.isEmpty()) {
             Hint(
