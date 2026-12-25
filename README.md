@@ -2,7 +2,7 @@
 
 The OwnPass Android application: your vault on your phone, for your own OwnPass server.
 
-Status: rewritten for the new OwnPass server and its cryptography. The unit tests and lint pass, but the app has not been tried on a phone yet, so treat it as a preview.
+Status: rewritten for the new OwnPass server and its cryptography. The unit tests and lint pass, and the app has been tried on a real phone.
 
 ## Features
 
