@@ -22,6 +22,7 @@ import io.github.ownpass.android.session.SessionState
 import io.github.ownpass.android.ui.main.AppController
 import io.github.ownpass.android.ui.main.Centered
 import io.github.ownpass.android.ui.main.EditItem
+import io.github.ownpass.android.ui.main.FolderEdit
 import io.github.ownpass.android.ui.main.GeneratorPage
 import io.github.ownpass.android.ui.main.ItemDetail
 import io.github.ownpass.android.ui.main.LoginForm
@@ -131,6 +132,7 @@ class MainActivity : ComponentActivity() {
                 Route.NewItem -> NewItemList(app)
                 is Route.Edit -> EditItem(app, route)
                 is Route.Share -> ShareItem(app, route.id)
+                is Route.EditFolder -> FolderEdit(app, route)
                 is Route.GenerateFor -> GeneratorPage(app) { password ->
                     route.edit.values[route.field] = password
                     app.back()

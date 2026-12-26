@@ -39,6 +39,9 @@ class FakeVaultServer(private vararg val users: Unlocked) {
     var pageSize = 200
     var cursorExpired = false
 
+    /** The folder document of each account: its data and revision. */
+    val folders = mutableMapOf<String, Pair<String, Int>>()
+
     fun vault(me: Unlocked, seen: SeenStore = MemorySeenStore(), pins: Pins = Pins(MemoryPinStore())) =
         Vault(client(me), me, seen, pins)
 
@@ -53,6 +56,19 @@ class FakeVaultServer(private vararg val users: Unlocked) {
         val ifMatch = request.headers["If-Match"]?.trim('"')?.toInt()
 
         return when {
+            path == listOf("account", "folders") && request.method == "GET" -> {
+                val stored = folders[viewer]
+                ok(JSONObject().put("data", stored?.first ?: JSONObject.NULL).put("revision", stored?.second ?: 0))
+            }
+            path == listOf("account", "folders") -> {
+                val revision = folders[viewer]?.second ?: 0
+                if (body!!.getInt("expectedRevision") != revision) {
+                    HttpResponse(412, "{}")
+                } else {
+                    folders[viewer] = body.getString("data") to revision + 1
+                    ok(JSONObject().put("revision", revision + 1))
+                }
+            }
             path == listOf("directory") -> ok(
                 JSONObject().put(
                     "items",

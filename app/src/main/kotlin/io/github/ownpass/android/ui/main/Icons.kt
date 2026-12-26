@@ -29,6 +29,7 @@ private fun box(x: Int, y: Int, w: Int, h: Int) = "M$x ${y}h${w}v${h}h${-w}Z"
 object Icons {
     val Back = line("M19 12H5M11 6l-6 6 6 6")
     val Close = line("M6 6l12 12M18 6 6 18")
+    val Folder = line("M3 6h6l2 2h10v11H3Z")
     val Lock = line(box(5, 11, 14, 10) + "M8 11V8a4 4 0 0 1 8 0v3")
     val Search = line(circle(11f, 11f, 7f) + "M20 20l-4-4")
     val Chevron = line("m9 6 6 6-6 6")

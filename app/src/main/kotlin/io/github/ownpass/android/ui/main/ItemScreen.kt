@@ -109,6 +109,18 @@ fun ItemDetail(app: AppController, id: String) {
             }
         }
     }
+    val folders = app.folders
+    val folderCard: @Composable () -> Unit = {
+        if (folders != null && folders.tree().isNotEmpty()) {
+            FolderChoice("Folder", folders, folders.folderOf(id)) { chosen ->
+                app.run({ folders.place(id, chosen) }) {
+                    // The list follows the item, so it does not drop out of view.
+                    if (app.folderFilter != null) app.folderFilter = chosen
+                    app.toast("Item moved")
+                }
+            }
+        }
+    }
     val subtitle: @Composable () -> Unit = {
         Hint("${type.label} · changed ${day(item.updatedAt)}")
         if (!owner) Hint("Shared by ${app.sharing?.nameOf(item.ownerId) ?: "someone"}")
@@ -140,6 +152,7 @@ fun ItemDetail(app: AppController, id: String) {
                     { FieldCard(app, item, extra) }
                 },
             )
+            folderCard()
         }
     } else {
         Page(
@@ -162,6 +175,7 @@ fun ItemDetail(app: AppController, id: String) {
             barcodeCard()
             FieldCard(app, item, filled)
             copyPrimary()
+            folderCard()
         }
     }
 
@@ -172,7 +186,11 @@ fun ItemDetail(app: AppController, id: String) {
             if (owner) "Delete" else "Remove",
             onConfirm = {
                 confirming = false
-                app.run({ if (owner) vault.delete(item) else vault.leave(item) }) { app.back() }
+                app.run({
+                    if (owner) vault.delete(item) else vault.leave(item)
+                    // Tidying only: a place left behind for an item that is gone does no harm.
+                    if (folders?.folderOf(id) != null) runCatching { folders.place(id, null) }
+                }) { app.back() }
             },
             onCancel = { confirming = false },
         )
