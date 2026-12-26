@@ -15,9 +15,14 @@ All notable changes to the OwnPass Android app are listed here. The format is ba
 
 ### Changed
 
+- No website icons are asked for when you turned them off for your account.
 - **Breaking:** the app ID is now `io.github.ownpass.android`. This version installs next to 0.1.0: remove the old app and
   set up the new one again, including autofill.
 - The search fields are lower.
+
+### Security
+
+- Releases carry a signed build attestation, so you can check that a download was built from this code.
 
 ## [0.1.0] - 2026-12-23
 

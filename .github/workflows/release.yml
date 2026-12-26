@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   test:
@@ -46,6 +48,10 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/release.jks
           printf '%s' "$KEYSTORE_PASSWORD" > keystore/password
       - run: ./android-app/build.sh
+      - uses: actions/attest-build-provenance@v4
+        if: env.SIGNED == 'true'
+        with:
+          subject-path: android-app/dist/ownpass.apk
       - name: Upload the APK
         if: env.SIGNED == 'true'
         uses: actions/upload-artifact@v7

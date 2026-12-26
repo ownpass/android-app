@@ -10,6 +10,7 @@ import org.junit.Test
 
 class SiteIconsTest {
     private val enabled = ok("""{"icons":true}""")
+    private val account = ok("""{"websiteIcons":true}""")
     private val icon = ok("""{"icon":{"type":"image/png","data":"aWNvbg=="}}""")
 
     @Test
@@ -29,7 +30,7 @@ class SiteIconsTest {
     @Test
     fun asksOnceForTwoAddressesOfOneDomain() {
         // Arrange
-        val transport = FakeTransport(enabled, icon)
+        val transport = FakeTransport(enabled, account, icon)
         val icons = SiteIcons(ApiClient(transport, "https://s.test"))
         icons.load("https://example.com/a")
 
@@ -38,7 +39,7 @@ class SiteIconsTest {
 
         // Assert
         assertArrayEquals("icon".toByteArray(), bytes)
-        assertEquals(2, transport.requests.size)
+        assertEquals(3, transport.requests.size)
     }
 
     @Test
@@ -50,5 +51,19 @@ class SiteIconsTest {
 
         assertNull(bytes)
         assertEquals(1, transport.requests.size)
+    }
+
+    @Test
+    fun tellsTheServerNoDomainWhenTheAccountTurnedIconsOff() {
+        // Arrange
+        val transport = FakeTransport(enabled, ok("""{"websiteIcons":false}"""))
+        val icons = SiteIcons(ApiClient(transport, "https://s.test"))
+
+        // Act
+        val bytes = icons.load("https://example.com")
+
+        // Assert
+        assertNull(bytes)
+        assertEquals(2, transport.requests.size)
     }
 }

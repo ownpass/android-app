@@ -37,7 +37,7 @@ class SiteIcons(private val api: ApiClient) {
         if (known != null) return known.takeIf { it.isNotEmpty() }
 
         return try {
-            if (!serverDoesIcons()) return null
+            if (!wanted()) return null
             val icon = api.json("POST", "/v1/icons", JSONObject().put("domain", domain)).optJSONObject("icon")
             val bytes = icon?.let { Base64.getDecoder().decode(it.getString("data")) } ?: ByteArray(0)
             found[domain] = bytes
@@ -50,6 +50,9 @@ class SiteIcons(private val api: ApiClient) {
         }
     }
 
-    private fun serverDoesIcons(): Boolean =
-        enabled ?: api.json("GET", "/v1/server", auth = Auth.NONE).optBoolean("icons").also { enabled = it }
+    /** The server does icons, and the account did not turn them off. */
+    private fun wanted(): Boolean = enabled ?: (
+        api.json("GET", "/v1/server", auth = Auth.NONE).optBoolean("icons") &&
+            api.json("GET", "/v1/account").optBoolean("websiteIcons", true)
+        ).also { enabled = it }
 }
