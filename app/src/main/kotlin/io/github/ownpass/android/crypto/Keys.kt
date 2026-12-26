@@ -12,6 +12,7 @@ fun deriveRoot(password: String, kdf: Kdf): RootKeys {
 /** Associated data: what each ciphertext is bound to (crypto-spec 6.3). */
 object Aad {
     fun vaultKey(accountId: String) = "ownpass/v1/vault-key:$accountId"
+    fun folders(accountId: String) = "ownpass/v1/folders:$accountId"
     fun privateKey(accountId: String) = "ownpass/v1/account-private-key:$accountId"
     fun itemKey(ownerId: String, recordId: String) = "ownpass/v1/item-key:$ownerId:$recordId"
     fun itemData(ownerId: String, recordId: String) = "ownpass/v1/item-data:$ownerId:$recordId"

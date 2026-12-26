@@ -23,6 +23,7 @@ import io.github.ownpass.android.domain.SiteIcons
 import io.github.ownpass.android.session.LoginStep
 import io.github.ownpass.android.session.SessionManager
 import io.github.ownpass.android.session.SessionState
+import io.github.ownpass.android.vault.Folders
 import io.github.ownpass.android.vault.Item
 import io.github.ownpass.android.vault.Pins
 import io.github.ownpass.android.vault.PreferencesPinStore
@@ -57,6 +58,15 @@ sealed interface Route {
 
         /** The item as it was when editing started. */
         var original: Item? = null
+
+        /** Where a new item goes. */
+        var folder by mutableStateOf<String?>(null)
+    }
+
+    /** Making a folder ([id] is null), or renaming, moving and deleting one. */
+    class EditFolder(val id: String?, name: String, parent: String?) : Route {
+        var name by mutableStateOf(name)
+        var parent by mutableStateOf(parent)
     }
 
     /** The generator, opened to fill one field of an edit. */
@@ -115,6 +125,10 @@ class AppController(
     val routes = mutableStateListOf<Route>(Route.VaultList)
     var query by mutableStateOf("")
     var typeFilter by mutableStateOf<String?>(null)
+    /** The folder on screen, null when the list is not one folder. */
+    var folderFilter by mutableStateOf<String?>(null)
+    var foldersFailed by mutableStateOf(false)
+        private set
     var report by mutableStateOf<SyncReport?>(null)
         private set
     var syncedAt by mutableStateOf<Long?>(null)
@@ -142,6 +156,7 @@ class AppController(
 
     private var openVault: Vault? = null
     private var openSharing: Sharing? = null
+    private var openFolders: Folders? = null
 
     /** Lives as long as the open vault. */
     var icons: SiteIcons? = null
@@ -157,6 +172,8 @@ class AppController(
         get() = revision.let { openVault }
     val sharing: Sharing?
         get() = revision.let { openSharing }
+    val folders: Folders?
+        get() = revision.let { openFolders }
     val account get() = revision.let { manager.unlocked?.account }
     val lastLogin get() = manager.lastLogin
 
@@ -205,6 +222,9 @@ class AppController(
         if (manager.state != SessionState.UNLOCKED) {
             openVault = null
             openSharing = null
+            openFolders = null
+            folderFilter = null
+            foldersFailed = false
             icons = null
             report = null
             syncedAt = null
@@ -337,6 +357,7 @@ class AppController(
         val vault = Vault(api, unlocked, PreferencesSeenStore(context, id), Pins(PreferencesPinStore(context, id)))
         openVault = vault
         openSharing = Sharing(api, vault, unlocked)
+        openFolders = Folders(api, unlocked)
         icons = SiteIcons(api)
         revision++
         // The login call is still finishing when this runs, so sync on the next turn of the main loop.
@@ -346,11 +367,14 @@ class AppController(
     fun sync() {
         val vault = openVault ?: return
         val sharing = openSharing ?: return
+        val folders = openFolders ?: return
         var result: SyncReport? = null
         run({
             vault.loadTypes()
             sharing.loadDirectory()
             result = vault.sync()
+            // Without them the vault is still usable, as one flat list.
+            foldersFailed = runCatching { folders.load() }.isFailure
         }) {
             if (openVault === vault) {
                 report = result

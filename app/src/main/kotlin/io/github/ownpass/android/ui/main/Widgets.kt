@@ -70,6 +70,7 @@ import io.github.ownpass.android.ui.Navy
 import io.github.ownpass.android.ui.Porcelain
 import io.github.ownpass.android.ui.SourceCodePro
 import io.github.ownpass.android.ui.highlightPassword
+import io.github.ownpass.android.vault.Folders
 
 val CardShape = RoundedCornerShape(16.dp)
 
@@ -155,6 +156,14 @@ fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
         // Material has no smaller switch. Scaling from the right edge keeps it in line with the padding.
         Switch(checked, onChange, Modifier.graphicsLayer(0.75f, 0.75f, transformOrigin = TransformOrigin(1f, 0.5f)))
     }
+}
+
+/** Picks a folder, or none. [without] leaves out folders that cannot be chosen. */
+@Composable
+fun FolderChoice(label: String, folders: Folders, chosen: String?, without: Set<String> = emptySet(), onChoose: (String?) -> Unit) {
+    val options = listOf<Pair<String?, String>>(null to "No folder") +
+        folders.tree().filter { it.id !in without }.map { folder -> folder.id to folders.path(folder.id).joinToString(" / ") { it.name } }
+    Card { Choice(label, chosen, options, onChoose) }
 }
 
 /** A row that shows the chosen value and offers the others. */

@@ -7,6 +7,7 @@ Status: rewritten for the new OwnPass server and its cryptography. The unit test
 ## Features
 
 - Log in to your own server, approve the phone with the e-mailed code, two-step verification.
+- Folders, shared with the web app and the extensions.
 - Search and filter the vault; view, add, edit and delete items of every type, including one-time codes and loyalty
   card barcodes. Everything is encrypted and decrypted on the phone.
 - Share items with other accounts after checking their key fingerprint.

@@ -51,7 +51,10 @@ fun NewItemList(app: AppController) {
                     if (index > 0) HorizontalDivider(color = Porcelain)
                     Row(
                         Modifier.fillMaxWidth()
-                            .clickable { app.back(); app.go(newEdit(type.id, type.fields)) }
+                            .clickable {
+                                app.back()
+                                app.go(newEdit(type.id, type.fields).also { it.folder = app.folderFilter })
+                            }
                             .heightIn(min = 56.dp).padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -82,7 +85,16 @@ fun EditItem(app: AppController, edit: Route.Edit) {
         val values = edit.values.toMap()
         if (original == null) {
             var made: Item? = null
-            app.run({ made = vault.create(edit.type, edit.title.trim(), values) }) {
+            var filed = true
+            val folder = edit.folder
+            app.run({
+                val item = vault.create(edit.type, edit.title.trim(), values)
+                made = item
+                // The item is saved by now, so failing here must not look like it was not.
+                if (folder != null) filed = runCatching { app.folders?.place(item.id, folder) }.isSuccess
+            }) {
+                if (!filed) app.toast("The item is saved, but it could not be put in the folder.")
+                if (app.folderFilter != null) app.folderFilter = folder.takeIf { filed }
                 app.back()
                 made?.let { app.go(Route.Detail(it.id)) }
             }
@@ -104,6 +116,10 @@ fun EditItem(app: AppController, edit: Route.Edit) {
         Problem(app.message)
         Input(edit.title, { edit.title = it.take(200) }, "Title")
         type.fields.forEach { field -> FieldInput(app, edit, field) }
+        val folders = app.folders
+        if (original == null && folders != null && folders.tree().isNotEmpty()) {
+            FolderChoice("Folder", folders, edit.folder) { edit.folder = it }
+        }
     }
 }
 
