@@ -141,7 +141,10 @@ fun UnlockForm(app: AppController) {
                 IconButton(
                     { app.unlockWithBiometrics(activity) },
                     Modifier.size(96.dp).background(GreenTint, CircleShape), enabled = !app.busy,
-                ) { Icon(Icons.Fingerprint, "Unlock with fingerprint", Modifier.size(52.dp), tint = GreenDark) }
+                ) {
+                    val label = if (app.screenLockOn) "Unlock with screen lock" else "Unlock with fingerprint"
+                    Icon(Icons.Fingerprint, label, Modifier.size(52.dp), tint = GreenDark)
+                }
                 Text("Touch to unlock", Modifier.padding(top = 12.dp), fontWeight = FontWeight.Medium)
             }
         }

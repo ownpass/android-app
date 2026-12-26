@@ -11,6 +11,7 @@ All notable changes to the OwnPass Android app are listed here. The format is ba
 - The OwnPass mark in the header of the vault and on the account card in Settings.
 - A layout for tablets and other wide windows: a sidebar, and the vault list next to the item. Tablets can be used in
   landscape.
+- A setting to unlock with the pattern, PIN or password of the phone, for Android 11 and newer. It is off by default.
 
 ### Changed
 

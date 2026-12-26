@@ -12,7 +12,7 @@ Status: rewritten for the new OwnPass server and its cryptography. The unit test
 - Share items with other accounts after checking their key fingerprint.
 - Password, word and sentence generator.
 - Locks when the screen goes off and after one minute away. Copied secrets are cleared from the clipboard.
-- Unlock with your fingerprint or face.
+- Unlock with your fingerprint or face, or on Android 11 and newer with your screen lock.
 - Autofill in other apps and in browsers, and save the logins you type there.
 
 Not yet: scanning a setup QR code, offline access. Account recovery, the master password and devices are managed in the web
@@ -30,6 +30,10 @@ search asks first, and can remember the app or website on the item.
 Biometric unlock keeps a copy of your vault key on the phone, encrypted with an Android Keystore key that only works
 after a biometric check. Logging out removes it, and so does enrolling a new fingerprint. It unlocks a locked app:
 after Android has closed the app you log in with your master password again.
+
+On Android 11 and newer you can turn on "Unlock with screen lock" instead. The pattern, PIN or password of the phone then
+opens that copy too, so anyone who knows it can open your vault. A new fingerprint does not remove this copy, removing
+the screen lock does.
 
 ## Server setup
 

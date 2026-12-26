@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.ownpass.android.autofill.Browser
 import io.github.ownpass.android.autofill.browserAutofillSettings
+import io.github.ownpass.android.security.BiometricUnlock
 import io.github.ownpass.android.ui.Porcelain
 import java.text.DateFormat
 import java.util.Date
@@ -63,8 +64,21 @@ fun SettingsPage(app: AppController, onWebPanel: () -> Unit) {
 
         SectionTitle("Security and filling in")
         Card {
-            Toggle("Unlock with fingerprint", app.biometricOn) { on ->
-                if (!on) app.turnOffBiometrics() else activity?.let(app::turnOnBiometrics)
+            // One of the two is on at most: turning one on replaces the other.
+            Toggle("Unlock with fingerprint", app.biometricOn && !app.screenLockOn) { on ->
+                if (!on) app.turnOffBiometrics() else activity?.let { app.turnOnBiometrics(it) }
+            }
+            if (BiometricUnlock.SCREEN_LOCK_SUPPORTED) {
+                HorizontalDivider(color = Porcelain)
+                Toggle("Unlock with screen lock", app.screenLockOn) { on ->
+                    if (!on) app.turnOffBiometrics() else activity?.let { app.turnOnBiometrics(it, screenLock = true) }
+                }
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                    Hint(
+                        "Your pattern, PIN or password, or your fingerprint. Anyone who knows your screen lock can " +
+                            "open your vault.",
+                    )
+                }
             }
             HorizontalDivider(color = Porcelain)
             Choice(

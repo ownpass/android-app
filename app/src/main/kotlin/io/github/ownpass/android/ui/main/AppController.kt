@@ -132,6 +132,10 @@ class AppController(
     val biometricOn: Boolean
         get() = revision.let { manager.accountId?.let(biometrics::isEnabledFor) == true }
 
+    /** Whether that unlock takes the pattern, PIN or password of the phone too. */
+    val screenLockOn: Boolean
+        get() = biometricOn && biometrics.allowsScreenLock
+
     /** Installed browsers that still use their own autofill, while OwnPass is the service of Android. */
     var browsersToSwitch by mutableStateOf(emptyList<Browser>())
         private set
@@ -281,10 +285,10 @@ class AppController(
         if (openVault != null) sync()
     }
 
-    fun turnOnBiometrics(activity: Activity) {
+    fun turnOnBiometrics(activity: Activity, screenLock: Boolean = false) {
         val unlocked = manager.unlocked ?: return
         message = null
-        biometrics.enable(activity, unlocked.account.id, unlocked.vaultKey) {
+        biometrics.enable(activity, unlocked.account.id, unlocked.vaultKey, screenLock) {
             message = it
             changed()
         }
@@ -305,7 +309,7 @@ class AppController(
                 } catch (e: GeneralSecurityException) {
                     // The vault key was rotated: this copy is of no use any more.
                     biometrics.disable()
-                    error("Enter your password. Biometric unlock has to be turned on again.")
+                    error("Enter your password. Quick unlock has to be turned on again.")
                 }
             }) { open() }
         }
